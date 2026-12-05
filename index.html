@@ -386,6 +386,7 @@ const API_URL =
 
 
 const ADVANCE_DAYS = 90;
+const FIRST_BOOKING_DATE = '2026-12-12';
 const SHORT_DINNER_START = '2026-12-25';
 const TOKYO_OFFSET_MS = 9 * 60 * 60 * 1000;
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -485,7 +486,7 @@ function lastBookingDate(now) {
 
 function availableTimes(date, now = tokyoClock()) {
   const today = dateValue(now);
-  if (date < today || date > lastBookingDate(now)) {
+  if (date < FIRST_BOOKING_DATE || date < today || date > lastBookingDate(now)) {
     return [];
   }
 
