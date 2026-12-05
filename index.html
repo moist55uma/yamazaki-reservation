@@ -229,7 +229,9 @@
         </select>
 
         <div class="help">
-          予約可能な営業日のみ表示されます。
+          日本時間で90日先まで受付。<br>
+          Reservations open 90 days in advance (Japan time).<br>
+          可預約未來 90 天內的日期（以日本時間為準）。
         </div>
       </div>
 
@@ -335,7 +337,7 @@
       <input type="hidden" id="source" name="source" value="不明">
 
 
-      <button type="submit" id="submitButton">
+      <button type="submit" id="submitButton" disabled>
         この内容で予約リクエストを送る
       </button>
 
@@ -351,6 +353,13 @@
       Thank you. Your reservation request has been received.<br><br>
 
       已收到您的預約申請。謝謝。
+    </div>
+
+
+    <div id="slotError" class="message error" role="alert">
+      この枠の受付は終了しました。日時を選び直してください。<br>
+      This time is no longer available. Please choose another time.<br>
+      此時段已截止預約，請重新選擇日期與時間。
     </div>
 
 
@@ -376,45 +385,24 @@ const API_URL =
   'https://script.google.com/macros/s/AKfycbzTI7EkBpqw3LsozOmjrUK9JPE0wHlvLWf0X0n0iGfZ55wx7wCMNL2VwjETVgi-gItRyg/exec';
 
 
-/*
-========================================
-2026年10月 営業日
-========================================
-*/
+const ADVANCE_DAYS = 90;
+const SHORT_DINNER_START = '2026-12-25';
+const TOKYO_OFFSET_MS = 9 * 60 * 60 * 1000;
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-const OCTOBER_OPEN_DAYS = [
-  3, 4, 5, 6,
-  10, 11, 12, 13,
-  16, 17, 18, 19, 20,
-  23, 24, 25, 26,
-  30, 31
-];
+function quarterHourTimes(start, end) {
+  const times = [];
+  for (let minutes = start; minutes <= end; minutes += 15) {
+    const hour = String(Math.floor(minutes / 60)).padStart(2, '0');
+    const minute = String(minutes % 60).padStart(2, '0');
+    times.push(`${hour}:${minute}`);
+  }
+  return times;
+}
 
-
-/*
-========================================
-営業時間
-========================================
-*/
-
-const LUNCH_TIMES = [
-  '11:30',
-  '12:00',
-  '12:30',
-  '13:00',
-  '13:30'
-];
-
-const DINNER_TIMES = [
-  '17:00',
-  '17:30',
-  '18:00',
-  '18:30',
-  '19:00',
-  '19:30',
-  '20:00'
-];
-
+const LUNCH_TIMES = quarterHourTimes(11 * 60 + 30, 13 * 60);
+const EARLY_DECEMBER_DINNER = quarterHourTimes(17 * 60, 20 * 60);
+const WINTER_DINNER = quarterHourTimes(17 * 60, 18 * 60);
 
 /*
 ========================================
@@ -480,269 +468,70 @@ document.getElementById('source').value =
   detectSource();
 
 
-/*
-========================================
-日付処理
-========================================
-*/
-
-function formatDateLocal(date) {
-
-  const y = date.getFullYear();
-
-  const m =
-    String(date.getMonth() + 1).padStart(2, '0');
-
-  const d =
-    String(date.getDate()).padStart(2, '0');
-
-  return `${y}-${m}-${d}`;
+// Shift the clock to Japan time, then use UTC accessors for calendar arithmetic.
+function tokyoClock() {
+  return new Date(Date.now() + TOKYO_OFFSET_MS);
 }
 
-
-function isOctoberOpen(date) {
-
-  return (
-    date.getFullYear() === 2026 &&
-    date.getMonth() === 9 &&
-    OCTOBER_OPEN_DAYS.includes(date.getDate())
-  );
+function dateValue(date) {
+  return date.toISOString().slice(0, 10);
 }
 
+function lastBookingDate(now) {
+  const last = new Date(now);
+  last.setUTCDate(last.getUTCDate() + ADVANCE_DAYS);
+  return dateValue(last);
+}
 
-function isNormallyOpen(date) {
-
-  const day = date.getDay();
-
-  // 水曜
-  if (day === 3) {
-    return false;
+function availableTimes(date, now = tokyoClock()) {
+  const today = dateValue(now);
+  if (date < today || date > lastBookingDate(now)) {
+    return [];
   }
 
-  // 木曜
-  if (day === 4) {
-    return false;
+  const dinner = date < SHORT_DINNER_START ? EARLY_DECEMBER_DINNER : WINTER_DINNER;
+  if (date > today) {
+    return [...LUNCH_TIMES, ...dinner];
   }
 
-  return true;
+  const minutesNow = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const lunch = minutesNow < 10 * 60 + 30 ? LUNCH_TIMES : [];
+  return [...lunch, ...(minutesNow < 16 * 60 ? dinner : [])];
 }
 
+function buildDateOptions(now = tokyoClock()) {
+  const dateSelect = document.getElementById('date');
+  const previousDate = dateSelect.value;
+  dateSelect.options.length = 1;
 
-/*
-========================================
-予約可能日を作成
-========================================
-*/
-
-function buildDateOptions() {
-
-  const dateSelect =
-    document.getElementById('date');
-
-  const now = new Date();
-
-
-  for (let i = 0; i <= 14; i++) {
-
-    const date = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + i
-    );
-
-
-    /*
-    現在は2026年10月31日まで受付
-    11月以降は受付停止
-    */
-
-    const finalDate =
-      new Date(2026, 9, 31);
-
-    if (date > finalDate) {
-      continue;
+  const date = new Date(now);
+  for (let offset = 0; offset <= ADVANCE_DAYS; offset++) {
+    const value = dateValue(date);
+    if (availableTimes(value, now).length) {
+      const label = `${date.getUTCMonth() + 1}/${date.getUTCDate()}（${WEEKDAYS[date.getUTCDay()]}）`;
+      dateSelect.add(new Option(label, value));
     }
-
-
-    let open = false;
-
-
-    /*
-    2026年10月は
-    指定営業日を使用
-    */
-
-    if (
-      date.getFullYear() === 2026 &&
-      date.getMonth() === 9
-    ) {
-
-      open = isOctoberOpen(date);
-
-    } else {
-
-      open = isNormallyOpen(date);
-
-    }
-
-
-    if (!open) {
-      continue;
-    }
-
-
-    const option =
-      document.createElement('option');
-
-
-    option.value =
-      formatDateLocal(date);
-
-
-    const weekdays =
-      ['日', '月', '火', '水', '木', '金', '土'];
-
-
-    option.textContent =
-      `${date.getMonth() + 1}/${date.getDate()}（${weekdays[date.getDay()]}）`;
-
-
-    dateSelect.appendChild(option);
-
+    date.setUTCDate(date.getUTCDate() + 1);
   }
-
+  dateSelect.value = previousDate;
+  if (dateSelect.selectedIndex < 0) {
+    dateSelect.selectedIndex = 0;
+  }
 }
-
-
-/*
-========================================
-予約時間
-========================================
-*/
 
 function buildTimeOptions() {
+  const selectedDate = document.getElementById('date').value;
+  const timeSelect = document.getElementById('time');
+  const button = document.getElementById('submitButton');
+  const times = selectedDate ? availableTimes(selectedDate) : [];
+  const placeholder = selectedDate ? '時間を選択してください' : '先に日付を選択してください';
 
-  const dateValue =
-    document.getElementById('date').value;
-
-  const timeSelect =
-    document.getElementById('time');
-
-
-  timeSelect.innerHTML =
-    '<option value="">時間を選択してください</option>';
-
-
-  if (!dateValue) {
-
-    timeSelect.disabled = true;
-
-    return;
+  timeSelect.replaceChildren(new Option(placeholder, ''));
+  for (const time of times) {
+    timeSelect.add(new Option(time, time));
   }
-
-
-  timeSelect.disabled = false;
-
-
-  const now = new Date();
-
-  const selectedDate =
-    new Date(dateValue + 'T00:00:00');
-
-
-  const today =
-    new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate()
-    );
-
-
-  const isToday =
-    selectedDate.getTime() === today.getTime();
-
-
-  let times = [
-    ...LUNCH_TIMES,
-    ...DINNER_TIMES
-  ];
-
-
-  /*
-  当日の締切
-
-  ランチ → 10:30
-  ディナー → 16:00
-  */
-
-  if (isToday) {
-
-    const minutesNow =
-      now.getHours() * 60 +
-      now.getMinutes();
-
-
-    const lunchDeadline =
-      10 * 60 + 30;
-
-
-    const dinnerDeadline =
-      16 * 60;
-
-
-    times =
-      times.filter(time => {
-
-        const hour =
-          Number(time.split(':')[0]);
-
-
-        if (hour < 17) {
-
-          return minutesNow < lunchDeadline;
-
-        } else {
-
-          return minutesNow < dinnerDeadline;
-
-        }
-
-      });
-
-  }
-
-
-  if (times.length === 0) {
-
-    const option =
-      document.createElement('option');
-
-    option.value = '';
-
-    option.textContent =
-      '本日のWEB予約受付は終了しました';
-
-    timeSelect.appendChild(option);
-
-    timeSelect.disabled = true;
-
-    return;
-  }
-
-
-  times.forEach(time => {
-
-    const option =
-      document.createElement('option');
-
-    option.value = time;
-
-    option.textContent = time;
-
-    timeSelect.appendChild(option);
-
-  });
-
+  timeSelect.disabled = times.length === 0;
+  button.disabled = times.length === 0;
 }
 
 
@@ -773,6 +562,16 @@ async function submitReservation(event) {
   success.style.display = 'none';
   error.style.display = 'none';
 
+  const slotError = document.getElementById('slotError');
+  slotError.style.display = 'none';
+  const formData = new FormData(form);
+  if (!availableTimes(formData.get('date') || '').includes(formData.get('time'))) {
+    buildDateOptions();
+    buildTimeOptions();
+    slotError.style.display = 'block';
+    return;
+  }
+
 
   button.disabled = true;
 
@@ -781,10 +580,6 @@ async function submitReservation(event) {
 
 
   try {
-
-    const formData =
-      new FormData(form);
-
 
     /*
     Google Apps Scriptへ送信。
@@ -842,7 +637,10 @@ document
   .getElementById('date')
   .addEventListener(
     'change',
-    buildTimeOptions
+    () => {
+      document.getElementById('slotError').style.display = 'none';
+      buildTimeOptions();
+    }
   );
 
 
