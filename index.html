@@ -51,6 +51,31 @@
       letter-spacing: 0.12em;
     }
 
+    .contact-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 14px;
+      color: #333;
+      font-size: 14px;
+      text-underline-offset: 3px;
+    }
+
+    .contact-card {
+      margin-top: 20px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .contact-card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .contact-email {
+      color: #222;
+      overflow-wrap: anywhere;
+    }
+
     .card {
       background: #fff;
       border-radius: 12px;
@@ -197,6 +222,7 @@
   <div class="header">
     <h1>海鮮 山咲</h1>
     <p class="en">KAISEN YAMAZAKI / WEB RESERVATION</p>
+    <a class="contact-link" href="#contact">お問い合わせ / Contact / 聯絡我們</a>
   </div>
 
   <div class="card">
@@ -370,6 +396,16 @@
 
   </div>
 
+
+  <section class="card contact-card" id="contact" aria-labelledby="contact-heading">
+    <h2 id="contact-heading">お問い合わせ / Contact / 聯絡我們</h2>
+    <p>
+      営業時間やメニューなどのご質問は、メールでお問い合わせください。<br>
+      <span lang="en">For questions about opening hours, the menu or anything else, please email us.</span><br>
+      <span lang="zh-Hant">如有營業時間、菜單等問題，歡迎來信詢問。</span>
+    </p>
+    <a class="contact-email" href="mailto:yamazaki.kaisen08@gmail.com?subject=Contact%20-%20Kaisen%20Yamazaki">yamazaki.kaisen08@gmail.com</a>
+  </section>
 
   <div class="footer">
     海鮮 山咲<br>
