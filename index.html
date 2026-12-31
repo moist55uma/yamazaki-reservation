@@ -412,6 +412,8 @@ const API_URL =
 const ADVANCE_DAYS = 14;
 const FIRST_BOOKING_DATE = '2026-12-12';
 const SHORT_DINNER_START = '2026-12-25';
+const DINNER_ONLY_DATES = new Set(['2027-01-05', '2027-01-06', '2027-01-07']);
+const CLOSED_DATES = new Set(['2027-01-08']);
 const TOKYO_OFFSET_MS = 9 * 60 * 60 * 1000;
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -514,13 +516,16 @@ function availableTimes(date, now = tokyoClock()) {
     return [];
   }
 
+  if (CLOSED_DATES.has(date)) return [];
+
+  const lunchTimes = DINNER_ONLY_DATES.has(date) ? [] : LUNCH_TIMES;
   const dinner = date < SHORT_DINNER_START ? EARLY_DECEMBER_DINNER : WINTER_DINNER;
   if (date > today) {
-    return [...LUNCH_TIMES, ...dinner];
+    return [...lunchTimes, ...dinner];
   }
 
   const minutesNow = now.getUTCHours() * 60 + now.getUTCMinutes();
-  const lunch = minutesNow < 10 * 60 + 30 ? LUNCH_TIMES : [];
+  const lunch = minutesNow < 10 * 60 + 30 ? lunchTimes : [];
   return [...lunch, ...(minutesNow < 16 * 60 ? dinner : [])];
 }
 
