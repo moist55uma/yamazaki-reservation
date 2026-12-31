@@ -224,13 +224,19 @@
 
       こちらは「予約リクエスト」です。<br>
       送信した時点では予約確定ではありません。<br>
-      店舗で確認後、ご連絡いたします。<br><br>
+      店舗で確認後、ご連絡いたします。<br>
+      ご予約は本日より2週間先まで承ります。<br>
+      営業時間中は予約確定メールの送信およびお問い合わせへの返信ができません。営業時間外に順次対応いたします。<br><br>
 
       This form is a reservation request.<br>
-      Your reservation is not confirmed until the restaurant confirms it.<br><br>
+      Your reservation is not confirmed until the restaurant confirms it.<br>
+      Reservations can be made up to 14 days in advance.<br>
+      We are unable to send reservation confirmation emails or reply to inquiries during business hours. We will respond in order outside business hours.<br><br>
 
       此表單為預約申請。<br>
-      店家確認後，預約才正式成立。
+      店家確認後，預約才正式成立。<br>
+      可預約自今日起兩週內的日期。<br>
+      營業時間內無法寄送預約確認郵件或回覆詢問，將於非營業時間依序處理。
     </div>
 
 
@@ -247,9 +253,9 @@
         </select>
 
         <div class="help">
-          日本時間で90日先まで受付。<br>
-          Reservations open 90 days in advance (Japan time).<br>
-          可預約未來 90 天內的日期（以日本時間為準）。
+          日本時間で14日先まで受付。<br>
+          Reservations can be made up to 14 days in advance (Japan time).<br>
+          可預約未來 14 天內的日期（以日本時間為準）。
         </div>
       </div>
 
@@ -403,7 +409,7 @@ const API_URL =
   'https://script.google.com/macros/s/AKfycbzTI7EkBpqw3LsozOmjrUK9JPE0wHlvLWf0X0n0iGfZ55wx7wCMNL2VwjETVgi-gItRyg/exec';
 
 
-const ADVANCE_DAYS = 90;
+const ADVANCE_DAYS = 14;
 const FIRST_BOOKING_DATE = '2026-12-12';
 const SHORT_DINNER_START = '2026-12-25';
 const TOKYO_OFFSET_MS = 9 * 60 * 60 * 1000;
